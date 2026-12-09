@@ -76,6 +76,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;margin-top:14px}
     <div class="grid" id="kpis"></div>
     <section><h2>القرارات المستنية <span class="n" id="cDec">0</span></h2><div class="card" id="decisions"></div></section>
     <section><h2>المهام الجارية <span class="n" id="cTask">0</span></h2><div class="card" id="tasks"></div></section>
+    <section><h2>ربط الأدوات <span class="n" id="cLink">0</span></h2><div class="card" id="links"></div></section>
     <section><h2>التكاليف والحدود</h2><div class="card" id="costs"></div></section>
     <section><h2>آخر سجل تنفيذ</h2><div class="card" id="log"></div></section>
     <section><h2>التقرير الأسبوعي</h2><div class="card" id="report"></div></section>
@@ -111,6 +112,18 @@ function renderTasks(list){
   var out=[]; for(var j=0;j<run.length;j++){ var x=run[j]; out.push('<div class="item"><div class="t">'+esc(x.title)+'<span class="tag run">'+esc(x.status)+'</span></div><div class="m">'+esc(x.notes)+'</div></div>'); }
   el('tasks').innerHTML=out.join('');
 }
+function renderLinks(list){
+  list = list || [];
+  el('cLink').textContent = list.length;
+  if(!list.length){ el('links').innerHTML='<div class="empty">مفيش روابط مسجلة</div>'; return; }
+  var out=[];
+  for(var i=0;i<list.length;i++){
+    var x=list[i];
+    out.push('<div class="item"><div class="t">'+esc(x.item)+'<span class="tag done">'+esc(x.type)+'</span></div><div class="m">'+esc(x.linksTo)+'</div><div class="r">'+esc(x.kind)+' — '+esc(x.evidence)+'</div></div>');
+  }
+  el('links').innerHTML=out.join('');
+}
+
 function renderCosts(list){
   var out=[]; var paid=0;
   for(var i=0;i<list.length;i++){ var x=list[i]; var cost=String(x.cost||'0'); if(cost!=='0'&&cost!==''){ paid++; }
@@ -130,7 +143,7 @@ function renderReport(r){
 function render(d, note){
   el('app').classList.remove('hide'); el('gate').classList.add('hide'); el('chg').classList.remove('hide');
   el('upd').textContent = (note ? note+' — ' : '') + 'آخر تحديث: ' + d.updated;
-  renderKpis(d); renderDecisions(d.decisions||[]); renderTasks(d.tasks||[]); renderCosts(d.costs||[]); renderLog(d.log||[]); renderReport(d.report||null);
+  renderKpis(d); renderDecisions(d.decisions||[]); renderTasks(d.tasks||[]); renderLinks(d.links||[]); renderCosts(d.costs||[]); renderLog(d.log||[]); renderReport(d.report||null);
 }
 function showGate(msg){
   el('gate').classList.remove('hide'); el('app').classList.add('hide'); el('chg').classList.add('hide');
