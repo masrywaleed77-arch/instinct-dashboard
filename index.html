@@ -51,6 +51,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;margin-top:14px}
 .msg{margin-top:10px;font-size:13px;color:var(--bad);min-height:20px}
 .banner{margin-top:10px;background:#fff7ed;border:1px solid #fed7aa;color:#9a3412;border-radius:12px;padding:8px 12px;font-size:12.5px}
 .hide{display:none}
+button.main:disabled{opacity:.6}
 </style>
 </head>
 <body>
@@ -153,26 +154,66 @@ function showGate(msg){
 function cacheGet(){ try{ return JSON.parse(localStorage.getItem(CACHE)||'null'); }catch(e){ return null; } }
 function cacheSet(d){ try{ localStorage.setItem(CACHE, JSON.stringify(d)); }catch(e){} }
 
-function load(){
+var LOADING = false, TIMEOUT_MS = 20000;
+
+function apiUrl(token){ return API + '?api=1&token=' + encodeURIComponent(token) + '&t=' + Date.now(); }
+
+function fetchJson(url, ms){
+  var opts = {method:'GET', redirect:'follow', cache:'no-store', referrerPolicy:'no-referrer'};
+  var ctl = null, timer = null;
+  if(window.AbortController){ ctl = new AbortController(); opts.signal = ctl.signal; timer = setTimeout(function(){ try{ ctl.abort(); }catch(e){} }, ms); }
+  return fetch(url, opts).then(function(r){
+    if(timer){ clearTimeout(timer); }
+    if(!r.ok){ throw new Error('http ' + r.status); }
+    return r.text();
+  }).then(function(txt){
+    try { return JSON.parse(txt); } catch(e){ throw new Error('bad-json'); }
+  }, function(e){
+    if(timer){ clearTimeout(timer); }
+    throw e;
+  });
+}
+
+function setBusy(on){
+  LOADING = !!on;
+  var b = el('refresh');
+  if(b){ b.disabled = !!on; }
+}
+
+function showOffline(){
+  var c = cacheGet();
+  if(!c){ return false; }
+  render(c, '');
+  el('banner').classList.remove('hide');
+  el('banner').textContent = 'مفيش اتصال بالخادم دلوقتي. دي آخر نسخة محفوظة على التليفون من ' + (c.updated || 'قبل كده') + ' — اضغط «تحديث البيانات» لما الشبكة ترجع.';
+  el('upd').textContent = 'مفيش اتصال — نسخة محفوظة';
+  return true;
+}
+
+function load(attempt){
+  attempt = attempt || 1;
+  if(attempt === 1 && LOADING){ return; }
   var token = localStorage.getItem(KEY) || '';
   if(!token){ showGate(''); return; }
-  el('msg').textContent='';
-  el('upd').textContent='جارٍ تحديث البيانات…';
-  var url = API + '?api=1&token=' + encodeURIComponent(token) + '&t=' + Date.now();
-  fetch(url, {method:'GET', redirect:'follow', cache:'no-store', referrerPolicy:'no-referrer'})
-    .then(function(r){ return r.json(); })
-    .then(function(res){
-      if(res && res.ok && res.data){ cacheSet(res.data); render(res.data,''); el('banner').classList.add('hide'); return; }
-      var err = (res && res.error) || 'unknown';
-      if(err==='unauthorized'){ localStorage.removeItem(KEY); showGate('الرمز غلط. اكتبه تاني.'); return; }
-      if(err==='too_many_attempts'){ showGate('محاولات كتير غلط. جرّب بعد ساعة.'); return; }
-      showGate('الخادم رفض الطلب (' + err + ').');
-    })
-    .catch(function(){
-      var c = cacheGet();
-      if(c){ el('banner').classList.remove('hide'); el('banner').textContent='مفيش نت — بتشوف آخر نسخة محفوظة على التليفون.'; render(c,'أوفلاين'); }
-      else { showGate('مفيش نت ومفيش نسخة محفوظة.'); }
-    });
+  el('msg').textContent = '';
+  var c = cacheGet();
+  if(c){ render(c, ''); el('upd').textContent = 'بنجدد البيانات… (آخر نسخة: ' + (c.updated || '') + ')'; }
+  else { el('upd').textContent = (attempt > 1 ? 'بنعيد المحاولة…' : 'جارٍ تحديث البيانات…'); }
+  setBusy(true);
+  fetchJson(apiUrl(token), TIMEOUT_MS).then(function(res){
+    if(res && res.ok && res.data){
+      cacheSet(res.data); el('banner').classList.add('hide'); render(res.data, ''); setBusy(false); return;
+    }
+    var err = (res && res.error) || 'unknown';
+    setBusy(false);
+    if(err === 'unauthorized'){ localStorage.removeItem(KEY); showGate('الرمز غلط. اكتبه تاني.'); return; }
+    if(err === 'too_many_attempts'){ showGate('محاولات كتير غلط. جرّب بعد ساعة.'); return; }
+    if(!showOffline()){ showGate('الخادم رفض الطلب (' + err + ').'); }
+  }).catch(function(){
+    if(attempt < 2){ setTimeout(function(){ load(2); }, 1500); return; }
+    setBusy(false);
+    if(!showOffline()){ showGate('مفيش اتصال بالخادم. جرّب تاني بعد شوية.'); }
+  });
 }
 
 el('save').addEventListener('click', function(){
