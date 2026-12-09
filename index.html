@@ -147,6 +147,7 @@ function render(d, note){
   renderKpis(d); renderDecisions(d.decisions||[]); renderTasks(d.tasks||[]); renderLinks(d.links||[]); renderCosts(d.costs||[]); renderLog(d.log||[]); renderReport(d.report||null);
 }
 function showGate(msg){
+  stopTick();
   el('gate').classList.remove('hide'); el('app').classList.add('hide'); el('chg').classList.add('hide');
   el('upd').textContent='محتاج رمز الوصول';
   if(msg){ el('msg').textContent=msg; }
@@ -154,7 +155,8 @@ function showGate(msg){
 function cacheGet(){ try{ return JSON.parse(localStorage.getItem(CACHE)||'null'); }catch(e){ return null; } }
 function cacheSet(d){ try{ localStorage.setItem(CACHE, JSON.stringify(d)); }catch(e){} }
 
-var LOADING = false, TIMEOUT_MS = 20000;
+var LOADING = false, TIMEOUT_MS = 12000;
+var TICK = null, TICK0 = 0;
 
 function apiUrl(token){ return API + '?api=1&token=' + encodeURIComponent(token) + '&t=' + Date.now(); }
 
@@ -180,9 +182,19 @@ function setBusy(on){
   if(b){ b.disabled = !!on; }
 }
 
+function stopTick(){ if(TICK){ clearInterval(TICK); TICK = null; } }
+
+function startTick(base){
+  stopTick(); TICK0 = Date.now(); el('upd').textContent = base;
+  TICK = setInterval(function(){
+    el('upd').textContent = base + ' (' + Math.round((Date.now() - TICK0) / 1000) + ' ث)';
+  }, 1000);
+}
+
 function showOffline(){
   var c = cacheGet();
   if(!c){ return false; }
+  stopTick();
   render(c, '');
   el('banner').classList.remove('hide');
   el('banner').textContent = 'مفيش اتصال بالخادم دلوقتي. دي آخر نسخة محفوظة على التليفون من ' + (c.updated || 'قبل كده') + ' — اضغط «تحديث البيانات» لما الشبكة ترجع.';
@@ -197,19 +209,21 @@ function load(attempt){
   if(!token){ showGate(''); return; }
   el('msg').textContent = '';
   var c = cacheGet();
-  if(c){ render(c, ''); el('upd').textContent = 'بنجدد البيانات… (آخر نسخة: ' + (c.updated || '') + ')'; }
-  else { el('upd').textContent = (attempt > 1 ? 'بنعيد المحاولة…' : 'جارٍ تحديث البيانات…'); }
+  if(c){ render(c, ''); startTick('بنجدد البيانات… آخر نسخة: ' + (c.updated || '')); }
+  else { startTick(attempt > 1 ? 'بنعيد المحاولة…' : 'جارٍ تحديث البيانات…'); }
   setBusy(true);
   fetchJson(apiUrl(token), TIMEOUT_MS).then(function(res){
     if(res && res.ok && res.data){
-      cacheSet(res.data); el('banner').classList.add('hide'); render(res.data, ''); setBusy(false); return;
+      stopTick(); cacheSet(res.data); el('banner').classList.add('hide'); render(res.data, ''); setBusy(false); return;
     }
+    stopTick();
     var err = (res && res.error) || 'unknown';
     setBusy(false);
     if(err === 'unauthorized'){ localStorage.removeItem(KEY); showGate('الرمز غلط. اكتبه تاني.'); return; }
     if(err === 'too_many_attempts'){ showGate('محاولات كتير غلط. جرّب بعد ساعة.'); return; }
     if(!showOffline()){ showGate('الخادم رفض الطلب (' + err + ').'); }
   }).catch(function(){
+    stopTick();
     if(attempt < 2){ setTimeout(function(){ load(2); }, 1500); return; }
     setBusy(false);
     if(!showOffline()){ showGate('مفيش اتصال بالخادم. جرّب تاني بعد شوية.'); }
