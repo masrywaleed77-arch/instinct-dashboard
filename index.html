@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>لوحة القيادة</title>
+<meta name="theme-color" content="#1f3864">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<style>
+:root{--brand:#1f3864;--ink:#0f172a;--muted:#5b6b82;--line:#e2e8f0;--bg:#f4f6fb;--warn:#b45309;--bad:#b91c1c;--ok:#0f766e}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Kufi Arabic","Noto Naskh Arabic","Segoe UI",Tahoma,Arial,sans-serif;font-size:15px;line-height:1.7;-webkit-text-size-adjust:100%}
+header{background:linear-gradient(160deg,#1f3864,#2a56a0);color:#fff;padding:16px 16px 14px;position:sticky;top:0;z-index:9;box-shadow:0 2px 10px rgba(15,23,42,.18);padding-top:calc(16px + env(safe-area-inset-top))}
+header{display:block}
+.hd{display:flex;align-items:center;gap:8px}
+header h1{margin:0;font-size:17px;font-weight:700;flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header h1>span{display:inline}
+header .sub{font-size:12px;opacity:.85;margin-top:2px;overflow-wrap:anywhere}
+header button.mini{font:inherit;font-size:11.5px;background:rgba(255,255,255,.16);color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:9px;padding:3px 10px}
+.wrap{padding:12px 12px calc(28px + env(safe-area-inset-bottom));max-width:880px;margin:0 auto}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:9px}
+@media(min-width:720px){.grid{grid-template-columns:repeat(4,1fr)}}
+.kpi{background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.kpi b{display:block;font-size:24px;line-height:1.15;color:var(--brand)}
+.kpi span{font-size:11.5px;color:var(--muted)}
+section{margin-top:15px}
+h2{font-size:14.5px;margin:0 0 7px;display:flex;align-items:center;gap:7px;font-weight:700}
+h2 .n{background:var(--brand);color:#fff;font-size:11px;padding:0 8px;border-radius:99px;line-height:1.9}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.item{padding:9px 12px;border-bottom:1px solid var(--line)}
+.item:last-child{border-bottom:0}
+.item .t{font-weight:600;font-size:14px}
+.item .m{font-size:12.5px;color:var(--muted);margin-top:1px}
+.item .r{font-size:12px;color:#334155;margin-top:3px}
+.tag{display:inline-block;font-size:10.5px;padding:0 8px;border-radius:99px;background:#eef2ff;color:#3730a3;margin-inline-start:6px;line-height:1.9;white-space:nowrap}
+.tag.open{background:#fff7ed;color:var(--warn)}
+.tag.wait{background:#fef2f2;color:var(--bad)}
+.tag.run{background:#ecfdf5;color:var(--ok)}
+.tag.done{background:#f1f5f9;color:#475569}
+.empty{padding:11px 12px;color:var(--muted);font-size:12.5px}
+.row{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+button.main{font:inherit;font-size:14px;background:#fff;color:var(--brand);border:1px solid #cbd5e1;border-radius:11px;padding:10px 14px;margin-top:14px;width:100%;font-weight:600}
+button.primary{background:var(--brand);color:#fff;border-color:var(--brand)}
+input[type=password],input[type=text]{width:100%;font:inherit;padding:11px 12px;border:1px solid #cbd5e1;border-radius:11px;margin-top:8px;background:#fff;direction:ltr;text-align:left}
+footer{text-align:center;color:var(--muted);font-size:11px;margin-top:14px}
+.gate{background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px;margin-top:18px}
+.gate h2{font-size:16px;margin-bottom:4px}
+.gate p{font-size:13px;color:var(--muted);margin:0}
+.msg{margin-top:10px;font-size:13px;color:var(--bad);min-height:20px}
+.banner{margin-top:10px;background:#fff7ed;border:1px solid #fed7aa;color:#9a3412;border-radius:12px;padding:8px 12px;font-size:12.5px}
+.hide{display:none}
+</style>
+</head>
+<body>
+<header>
+  <div class="hd">
+    <h1><span>لوحة القيادة</span></h1>
+    <button class="mini hide" id="chg" type="button">تغيير الرمز</button>
+  </div>
+  <div class="sub" id="upd">جارٍ التحميل…</div>
+</header>
+<div class="wrap">
+  <div id="banner" class="banner hide"></div>
+
+  <div class="gate" id="gate">
+    <h2>رمز الوصول</h2>
+    <p>اكتب رمز الدخول مرة واحدة. هيتخزن على التليفون بس، ومش بيتبعت لأي حد.</p>
+    <input id="tok" type="password" inputmode="text" autocomplete="off" placeholder="الرمز">
+    <button class="main primary" id="save" type="button">دخول</button>
+    <div class="msg" id="msg"></div>
+  </div>
+
+  <div id="app" class="hide">
+    <div class="grid" id="kpis"></div>
+    <section><h2>القرارات المستنية <span class="n" id="cDec">0</span></h2><div class="card" id="decisions"></div></section>
+    <section><h2>المهام الجارية <span class="n" id="cTask">0</span></h2><div class="card" id="tasks"></div></section>
+    <section><h2>التكاليف والحدود</h2><div class="card" id="costs"></div></section>
+    <section><h2>آخر سجل تنفيذ</h2><div class="card" id="log"></div></section>
+    <section><h2>التقرير الأسبوعي</h2><div class="card" id="report"></div></section>
+    <button class="main" id="refresh" type="button">تحديث البيانات</button>
+    <footer>المصدر: شيت مركز القيادة الرقمي — نفس الملف، مفيش نسخة تانية من البيانات</footer>
+  </div>
+</div>
+<script>
+var API = "https://script.google.com/macros/s/AKfycbwNCGDgoLrQwEHOH7TwK_QeV9YGodW3-fQflPGmaUklDp1_jTVLLI5_yRuumSiQscJA-Q/exec";
+var KEY = "dash_token", CACHE = "dash_cache";
+
+function esc(s){ if(s===null||s===undefined){return '';} return String(s).replace(/[&<>"]/g,function(c){ if(c==='&'){return '&amp;';} if(c==='<'){return '&lt;';} if(c==='>'){return '&gt;';} return '&quot;'; }); }
+function tagClass(s){ var t=String(s||''); if(t.indexOf('مفتوح')===0){return 'open';} if(t.indexOf('بانتظار')===0){return 'wait';} if(t.indexOf('قيد')===0){return 'run';} return 'done'; }
+function el(id){ return document.getElementById(id); }
+
+function renderKpis(d){
+  var items=[['أدوات مسجلة',d.counts.tools],['حسابات واتصالات',d.counts.accounts],['قرارات مستنية',d.counts.openDecisions],['مهام جارية',d.counts.running]];
+  var out=[]; for(var i=0;i<items.length;i++){ out.push('<div class="kpi"><b>'+esc(items[i][1])+'</b><span>'+esc(items[i][0])+'</span></div>'); }
+  el('kpis').innerHTML=out.join('');
+}
+function renderDecisions(list){
+  var open=[]; for(var i=0;i<list.length;i++){ var s=String(list[i].status||''); if(s.indexOf('مفتوح')===0||s.indexOf('بانتظار')===0){ open.push(list[i]); } }
+  el('cDec').textContent=open.length;
+  if(!open.length){ el('decisions').innerHTML='<div class="empty">مفيش قرار مفتوح دلوقتي</div>'; return; }
+  var out=[]; for(var j=0;j<open.length;j++){ var x=open[j];
+    out.push('<div class="item"><div class="t">'+esc(x.title)+'<span class="tag '+tagClass(x.status)+'">'+esc(x.status)+'</span></div><div class="m">'+esc(x.context)+'</div><div class="r">الخطوة الجاية: '+esc(x.next)+' — صاحب القرار: '+esc(x.owner)+'</div></div>'); }
+  el('decisions').innerHTML=out.join('');
+}
+function renderTasks(list){
+  var run=[]; for(var i=0;i<list.length;i++){ if(String(list[i].status||'').indexOf('قيد')===0){ run.push(list[i]); } }
+  el('cTask').textContent=run.length;
+  if(!run.length){ el('tasks').innerHTML='<div class="empty">مفيش مهمة شغالة دلوقتي</div>'; return; }
+  var out=[]; for(var j=0;j<run.length;j++){ var x=run[j]; out.push('<div class="item"><div class="t">'+esc(x.title)+'<span class="tag run">'+esc(x.status)+'</span></div><div class="m">'+esc(x.notes)+'</div></div>'); }
+  el('tasks').innerHTML=out.join('');
+}
+function renderCosts(list){
+  var out=[]; var paid=0;
+  for(var i=0;i<list.length;i++){ var x=list[i]; var cost=String(x.cost||'0'); if(cost!=='0'&&cost!==''){ paid++; }
+    out.push('<div class="item"><div class="row"><div class="t">'+esc(x.tool)+'<span class="tag '+(cost==='0'?'done':'wait')+'">'+esc(cost)+' $</span></div></div><div class="m">الحد المجاني: '+esc(x.limit)+'</div><div class="r">'+esc(x.notes)+' — المصدر: '+esc(x.source)+' ('+esc(x.date)+')</div></div>'); }
+  el('costs').innerHTML='<div class="item"><div class="m">'+esc(list.length)+' أداة متسجلة، '+esc(paid)+' منها بتكلف فلوس حاليًا.</div></div>'+out.join('');
+}
+function renderLog(list){
+  if(!list.length){ el('log').innerHTML='<div class="empty">السجل فاضي</div>'; return; }
+  var start=Math.max(0,list.length-5); var out=[];
+  for(var i=list.length-1;i>=start;i--){ var x=list[i]; out.push('<div class="item"><div class="t">'+esc(x.op)+'<span class="tag '+(x.result==='نجح'?'run':'done')+'">'+esc(x.result)+'</span></div><div class="m">'+esc(x.time)+' — '+esc(x.what)+'</div><div class="r">'+esc(x.evidence)+'</div></div>'); }
+  el('log').innerHTML=out.join('');
+}
+function renderReport(r){
+  if(!r){ el('report').innerHTML='<div class="empty">مفيش تقرير أسبوعي متسجل لسه</div>'; return; }
+  el('report').innerHTML='<div class="item"><div class="t">آخر تقرير: '+esc(r.date)+'</div><div class="m">'+esc(r.total)+' رسالة في آخر 7 أيام — '+esc(r.unread)+' غير مقروء</div><div class="r">أهم المرسلين: '+esc(r.top)+'</div></div>';
+}
+function render(d, note){
+  el('app').classList.remove('hide'); el('gate').classList.add('hide'); el('chg').classList.remove('hide');
+  el('upd').textContent = (note ? note+' — ' : '') + 'آخر تحديث: ' + d.updated;
+  renderKpis(d); renderDecisions(d.decisions||[]); renderTasks(d.tasks||[]); renderCosts(d.costs||[]); renderLog(d.log||[]); renderReport(d.report||null);
+}
+function showGate(msg){
+  el('gate').classList.remove('hide'); el('app').classList.add('hide'); el('chg').classList.add('hide');
+  el('upd').textContent='محتاج رمز الوصول';
+  if(msg){ el('msg').textContent=msg; }
+}
+function cacheGet(){ try{ return JSON.parse(localStorage.getItem(CACHE)||'null'); }catch(e){ return null; } }
+function cacheSet(d){ try{ localStorage.setItem(CACHE, JSON.stringify(d)); }catch(e){} }
+
+function load(){
+  var token = localStorage.getItem(KEY) || '';
+  if(!token){ showGate(''); return; }
+  el('msg').textContent='';
+  el('upd').textContent='جارٍ تحديث البيانات…';
+  var url = API + '?api=1&token=' + encodeURIComponent(token) + '&t=' + Date.now();
+  fetch(url, {method:'GET', redirect:'follow', cache:'no-store', referrerPolicy:'no-referrer'})
+    .then(function(r){ return r.json(); })
+    .then(function(res){
+      if(res && res.ok && res.data){ cacheSet(res.data); render(res.data,''); el('banner').classList.add('hide'); return; }
+      var err = (res && res.error) || 'unknown';
+      if(err==='unauthorized'){ localStorage.removeItem(KEY); showGate('الرمز غلط. اكتبه تاني.'); return; }
+      if(err==='too_many_attempts'){ showGate('محاولات كتير غلط. جرّب بعد ساعة.'); return; }
+      showGate('الخادم رفض الطلب (' + err + ').');
+    })
+    .catch(function(){
+      var c = cacheGet();
+      if(c){ el('banner').classList.remove('hide'); el('banner').textContent='مفيش نت — بتشوف آخر نسخة محفوظة على التليفون.'; render(c,'أوفلاين'); }
+      else { showGate('مفيش نت ومفيش نسخة محفوظة.'); }
+    });
+}
+
+el('save').addEventListener('click', function(){
+  var v = el('tok').value.trim();
+  if(v.length < 20){ el('msg').textContent='الرمز قصير — اكتبه كامل.'; return; }
+  localStorage.setItem(KEY, v); el('tok').value=''; load();
+});
+el('refresh').addEventListener('click', load);
+el('chg').addEventListener('click', function(){ localStorage.removeItem(KEY); showGate('اكتب الرمز الجديد.'); });
+
+if('serviceWorker' in navigator){ navigator.serviceWorker.register('sw.js').catch(function(){}); }
+load();
+</script>
+</body>
+</html>
